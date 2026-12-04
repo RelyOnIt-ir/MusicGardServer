@@ -21,10 +21,36 @@ Run `curl -i http://127.0.0.1:8000/health` to verify the connection. A successfu
 `SELECT 1` returns HTTP 200 with `{"status":"ok","database":"ok"}`; a database
 failure returns HTTP 503. Use `/health/live` to check the API process alone.
 
+## Tracks
+
+From `main/`, initialize the catalog tables in the configured PostgreSQL database:
+
+```bash
+.venv/bin/python -c 'from musicgard.database import Base, engine; import musicgard.music.models; Base.metadata.create_all(engine)'
+```
+
+`GET /tracks` and `GET /tracks/{id}` are public. The list is ordered by ID and
+accepts `offset` (default 0) and `limit` (default 50, maximum 100).
+
+Set `MUSICGARD_API_KEY` to a secret before starting the main service. Send it
+in the `X-API-Key` header for `POST /tracks`, `PUT /tracks/{id}` (full
+replacement), and `DELETE /tracks/{id}`. Without a configured key, writes
+are disabled. For example, with the same key in your client shell:
+
+```bash
+curl -X POST http://127.0.0.1:8000/tracks \
+  -H "X-API-Key: $MUSICGARD_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"title":"Example","provider":"music-fa","source_url":"https://example.org/song","audio_url":"https://example.org/song.mp3"}'
+```
+
+Optional fields include `cover_url`, `duration_seconds`, `release_date`,
+`genre_id`, `artist_ids`, and `category_ids`. Referenced IDs must exist.
+
 ## Scraper service
 
 The provider scraper runs as a separate web service in [`scraper/`](scraper/),
 with its own `requirements.txt` and development script. It lists the supported
 providers, serves their logos locally, checks provider reachability, and exposes
-the abstract scraper interface each provider implements. See
+Music-Fa search. Its importer creates tracks through the main API using the
+provider's MP3 URLs, preferring the lowest advertised bitrate. See
 [`scraper/README.md`](scraper/README.md) for details.

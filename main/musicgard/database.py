@@ -19,3 +19,8 @@ engine = create_engine(
     pool_timeout=3,
 )
 SessionLocal = sessionmaker(bind=engine)
+
+
+def get_session():
+    with SessionLocal() as session:
+        yield session

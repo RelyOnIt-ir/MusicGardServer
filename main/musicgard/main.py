@@ -5,6 +5,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from musicgard.database import SessionLocal, engine
+from musicgard.music.tracks import router as tracks_router
 
 
 @asynccontextmanager
@@ -16,6 +17,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="MusicGard", lifespan=lifespan)
+app.include_router(tracks_router)
 
 
 @app.get("/health/ready", responses={503: {"description": "PostgreSQL unavailable"}})

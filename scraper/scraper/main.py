@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI, HTTPException, Query, Request, status
 from fastapi.staticfiles import StaticFiles
 
@@ -79,10 +80,10 @@ def provider_search(name: str, q: str = Query(min_length=1), limit: int = Query(
     scraper = _require_scraper(provider)
     try:
         tracks = scraper.search(q, limit)
-    except NotImplementedError as exc:
+    except httpx.HTTPError as exc:
         raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail=str(exc),
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not read the provider's pages",
         ) from exc
     return [
         {

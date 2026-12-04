@@ -38,8 +38,7 @@ class BaseScraper(ABC):
 ```
 
 `HttpBaseScraper` adds a default `check_health` that issues an HTTP request
-against `site_url`, so provider reachability works before track parsing is
-implemented.
+against `site_url`. This does not check the availability of individual MP3s.
 
 ## Layout
 
@@ -78,11 +77,20 @@ curl -fsS http://127.0.0.1:8001/providers
 curl -fsS http://127.0.0.1:8001/providers/music-fa/health
 ```
 
-## Adding a provider
+## Import Music-Fa tracks
 
-1. Add an entry to `providers.json` describing the `name`, `module`,
-   `site_url`, and `logo`.
-2. Drop the logo in `logos/` and point `logo` at `/static/logos/<file>`.
-3. Create the scraper module and subclass `BaseScraper` (or `HttpBaseScraper`),
-   implementing `search`, `get_track`, and `check_health`.
-4. Export the class as `Scraper` so the loader can find it.
+From `scraper/`, with the main API running and its `MUSICGARD_API_KEY` exported:
+
+```bash
+.venv/bin/python -m scraper.import_tracks --url https://musics-fa.com/download-song/34833/
+.venv/bin/python -m scraper.import_tracks --query 'هوروش بند' --limit 5
+.venv/bin/python -m scraper.import_tracks --limit 10
+```
+
+The last command reads the homepage. Homepage and search imports scan the first
+listing page. The scraper prefers the lowest labeled bitrate (usually 128 kbps)
+and accepts a 320 kbps or unlabeled MP3 when that is all the post offers. Each match is sent
+to `POST /tracks` at `MUSICGARD_API_URL` (default `http://127.0.0.1:8000`).
+Existing tracks are skipped on conflict. Search alone never writes to the catalog.
+Search returns the artist when the post identifies it separately; catalog writes
+omit artist names because the track endpoint accepts only existing artist IDs.

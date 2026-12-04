@@ -2,19 +2,7 @@
   {
     "name": "Music-Fa",
     "module": "scraper.scrapers.music_fa",
-    "site_url": "https://www.music-fa.com",
+    "site_url": "https://musics-fa.com/",
     "logo": "/static/logos/music-fa.svg"
-  },
-  {
-    "name": "Music-Del",
-    "module": "scraper.scrapers.music_del",
-    "site_url": "https://www.musicdel.com",
-    "logo": "/static/logos/music-del.svg"
-  },
-  {
-    "name": "Ahangify",
-    "module": "scraper.scrapers.ahangify",
-    "site_url": "https://ahangify.com",
-    "logo": "/static/logos/ahangify.svg"
   }
 ]
