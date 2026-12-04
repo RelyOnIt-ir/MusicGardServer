@@ -16,7 +16,8 @@ From the repository root, with Bash and pyenv on your PATH:
 ```
 
 Open `http://127.0.0.1:8000/docs` for the interactive API. From another terminal,
-run `curl -fsS http://127.0.0.1:8000/health`; expect `{"status":"ok"}`.
+run `curl -fsS http://127.0.0.1:8000/health/live`; expect `{"status":"ok"}`.
 This checks the API process only and requires no PostgreSQL or provider connection.
+Configure `DATABASE_URL` as described in README.md and use `/health` to verify PostgreSQL.
 Use `./setup-development.sh run --port 8001` to choose another port, and Ctrl-C to stop.
 Rerun setup after changing `requirements.txt`. Select `.venv/bin/python` in your editor.
