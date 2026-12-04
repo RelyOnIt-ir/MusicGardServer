@@ -1,0 +1,1 @@
+"""MusicGard scraper service."""

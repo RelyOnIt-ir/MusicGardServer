@@ -9,7 +9,7 @@ usage() {
 case "${1:-setup}" in
     setup)
         if (( $# > 1 )); then usage >&2; exit 2; fi
-        version=$(<.python-version)
+        version=$(<../.python-version)
         if ! command -v pyenv >/dev/null; then
             echo "Setup requires pyenv on PATH." >&2
             exit 1
@@ -24,7 +24,7 @@ case "${1:-setup}" in
             PYENV_VERSION="$version" pyenv exec python -m venv .venv
         fi
         .venv/bin/python -m pip install -r requirements.txt
-        echo "Ready. Start the server with ./setup-development.sh run"
+        echo "Ready. Start the scraper with ./setup-development.sh run"
         ;;
     run)
         shift
@@ -32,7 +32,7 @@ case "${1:-setup}" in
             echo "Run ./setup-development.sh setup first." >&2
             exit 1
         fi
-        exec .venv/bin/python -m uvicorn musicgard.main:app --reload "$@"
+        exec .venv/bin/python -m uvicorn scraper.main:app --reload --port 8001 "$@"
         ;;
     help|-h|--help) usage ;;
     *) usage >&2; exit 2 ;;
