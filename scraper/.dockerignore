@@ -1,0 +1,4 @@
+*
+!requirements.txt
+!scraper/
+**/__pycache__/

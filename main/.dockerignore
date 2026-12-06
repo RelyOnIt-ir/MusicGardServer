@@ -1,0 +1,4 @@
+*
+!requirements.txt
+!musicgard/
+**/__pycache__/

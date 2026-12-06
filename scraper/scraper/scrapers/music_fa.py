@@ -66,7 +66,9 @@ class MusicFaScraper(HttpBaseScraper):
 
     def search(self, query: str, limit: int = 20) -> list[Track]:
         with self._client() as client:
-            response = client.get(self.provider.site_url, params={"s": query} if query else {})
+            response = client.get(
+                self.provider.site_url, params={"s": query} if query else {}, follow_redirects=True
+            )
             response.raise_for_status()
             listing = BeautifulSoup(response.text, "html.parser")
             tracks = []

@@ -7,6 +7,29 @@ and development script:
 - [`main/`](main/) - the FastAPI catalog API backed by PostgreSQL.
 - [`scraper/`](scraper/) - the provider scraper service.
 
+## Local development with Docker Compose
+
+From the repository root, run `docker compose up -d --build --wait`. Compose
+starts both apps with source reload, creates the catalog tables, and keeps
+PostgreSQL data in a named volume. PostgreSQL is internal to the stack.
+Both the Python and PostgreSQL images are pulled through `docker.arvancloud.ir`.
+The app images use Python 3.13; the separate pyenv setup uses the repository pin.
+
+Open the API at `http://127.0.0.1:8000/docs` and the scraper at
+`http://127.0.0.1:8001/docs`. Set `API_PORT` or `SCRAPER_PORT` before startup
+if those host ports are busy. Export `MUSICGARD_API_KEY` before startup to
+enable track writes and the scraper importer. Check the services with:
+
+```bash
+curl -fsS http://127.0.0.1:8000/health/ready
+curl -fsS http://127.0.0.1:8001/providers
+```
+
+Use `docker compose logs -f` for logs and `docker compose down` to stop the
+stack while keeping the catalog.
+
+## Local development with pyenv
+
 Set `DATABASE_URL` to an existing PostgreSQL database before starting the API.
 For example, after creating the database and granting the service user access:
 
@@ -17,7 +40,7 @@ cd main
 ./setup-development.sh run
 ```
 
-Run `curl -i http://127.0.0.1:8000/health` to verify the connection. A successful
+Run `curl -i http://127.0.0.1:8000/health/ready` to verify the connection. A successful
 `SELECT 1` returns HTTP 200 with `{"status":"ok","database":"ok"}`; a database
 failure returns HTTP 503. Use `/health/live` to check the API process alone.
 
