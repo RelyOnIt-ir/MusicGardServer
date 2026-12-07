@@ -1,3 +1,5 @@
+import hashlib
+import re
 from datetime import date, datetime
 from typing import Annotated
 
@@ -25,6 +27,7 @@ class TrackInput(BaseModel):
     audio_url: HttpUrl
     cover_url: HttpUrl | None = None
     duration_seconds: int | None = Field(default=None, ge=0, le=2147483647)
+    artist: str | None = Field(default=None, max_length=200)
     release_date: date | None = None
     genre_id: int | None = None
     artist_ids: list[int] = Field(default_factory=list)
@@ -40,7 +43,9 @@ class TrackOutput(TrackInput):
     def from_track(cls, track: Track):
         return cls(
             **{name: getattr(track, name) for name in cls.model_fields
-               if name not in {"artist_ids", "category_ids"}},
+               if name not in {"artist", "artist_ids", "category_ids"}},
+            artist=sorted((artist.name for artist in track.artists), key=str.casefold)[0]
+            if track.artists else None,
             artist_ids=sorted(artist.id for artist in track.artists),
             category_ids=sorted(category.id for category in track.categories),
         )
@@ -66,10 +71,30 @@ def save_track(session: Session, track: Track, data: TrackInput) -> TrackOutput:
     if data.genre_id is not None and session.get(Genre, data.genre_id) is None:
         raise HTTPException(422, "Unknown genre ID")
     artists = resolve_ids(session, Artist, data.artist_ids)
+    if data.artist:
+        artist_name = data.artist.strip()
+        artist = session.scalar(select(Artist).where(Artist.name == artist_name))
+        if artist is None:
+            slug_base = re.sub(r"[^\w-]+", "-", artist_name.lower(), flags=re.UNICODE).strip("-")
+            slug = slug_base or "artist"
+            if session.scalar(select(Artist.id).where(Artist.slug == slug)) is not None:
+                suffix = hashlib.sha256(artist_name.encode("utf-8")).hexdigest()[:12]
+                slug = f"{slug[:207]}-{suffix}"
+            artist = Artist(name=artist_name, slug=slug[:220])
+            session.add(artist)
+            try:
+                session.flush()
+            except IntegrityError as exc:
+                session.rollback()
+                artist = session.scalar(select(Artist).where(Artist.name == artist_name))
+                if artist is None:
+                    raise HTTPException(409, "Artist conflicts with existing catalog data") from exc
+        if artist not in artists:
+            artists.append(artist)
     categories = resolve_ids(session, Category, data.category_ids)
     track.artists = artists
     track.categories = categories
-    for field, value in data.model_dump(exclude={"artist_ids", "category_ids"}).items():
+    for field, value in data.model_dump(exclude={"artist", "artist_ids", "category_ids"}).items():
         setattr(track, field, str(value) if isinstance(value, HttpUrl) else value)
     session.add(track)
     try:

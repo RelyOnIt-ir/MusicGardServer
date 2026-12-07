@@ -92,5 +92,9 @@ listing page. The scraper prefers the lowest labeled bitrate (usually 128 kbps)
 and accepts a 320 kbps or unlabeled MP3 when that is all the post offers. Each match is sent
 to `POST /tracks` at `MUSICGARD_API_URL` (default `http://127.0.0.1:8000`).
 Existing tracks are skipped on conflict. Search alone never writes to the catalog.
-Search returns the artist when the post identifies it separately; catalog writes
-omit artist names because the track endpoint accepts only existing artist IDs.
+When a Music-Fa post identifies an artist, the importer sends that name to the
+catalog API, which creates or reuses the artist record and links it to the track.
+The post's own artist field is used when present; otherwise the artist is read
+from the post description or Open Graph title.
+Genre and category associations remain empty unless supplied through the API's
+existing ID fields; Music-Fa scraping does not currently identify them.

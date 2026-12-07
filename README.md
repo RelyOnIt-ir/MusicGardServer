@@ -67,7 +67,9 @@ curl -X POST http://127.0.0.1:8000/tracks \
 ```
 
 Optional fields include `cover_url`, `duration_seconds`, `release_date`,
-`genre_id`, `artist_ids`, and `category_ids`. Referenced IDs must exist.
+`artist`, `genre_id`, `artist_ids`, and `category_ids`. Referenced IDs must
+exist. An `artist` name creates an artist record when none with that name
+exists, otherwise the existing record is reused, and the track is linked to it.
 
 ## Scraper service
 

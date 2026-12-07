@@ -14,6 +14,7 @@ def publish(client: httpx.Client, provider: str, track: Track) -> str:
         "provider": provider, "title": track.title, "source_url": track.source_url,
         "audio_url": track.audio_url, "cover_url": track.cover_url,
         "duration_seconds": track.duration_seconds,
+        "artist": track.artist,
     })
     if response.status_code == 409:
         return "conflict (skipped)"

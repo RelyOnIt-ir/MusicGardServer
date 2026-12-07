@@ -13,6 +13,39 @@ class NoTrack(ValueError):
     """The post does not contain an importable track."""
 
 
+ARTIST_STOPS = (" دانلود", " تکست", " به همراه", " با کیفیت", " با متن", " کامل", "(", ")", " + ")
+ARTIST_JUNK = ("دانلود", "آهنگ", "ترند", "هوش مصنوعی")
+
+
+def _clean_artist(name: str) -> str | None:
+    for stop in ARTIST_STOPS:
+        name = name.split(stop)[0]
+    for junk in ARTIST_JUNK:
+        name = name.replace(junk, "")
+    name = re.sub(r"\s+", " ", name).strip(" .,،-")
+    if not name or len(name) > 60 or len(name.split()) > 6:
+        return None
+    return name
+
+
+def _meta_artist(soup: BeautifulSoup) -> str | None:
+    description = soup.select_one('meta[name="description"][content]')
+    if description is not None:
+        for pattern in (r"با صدای\s+(.+)", r"\sاز\s+(.+?)\s+دانلود\s+آهنگ",
+                        r"به نام\s+.+?\s+از\s+(.+)$"):
+            match = re.search(pattern, description["content"])
+            if match:
+                name = _clean_artist(match[1])
+                if name:
+                    return name
+    title = soup.select_one('meta[property="og:title"][content]')
+    if title is not None:
+        match = re.search(r"\sاز\s+([^A-Za-z]+)", title["content"])
+        if match:
+            return _clean_artist(match[1])
+    return None
+
+
 def post_url(url: str) -> str:
     parts = urlsplit(url)
     if (parts.scheme not in {"http", "https"} or parts.netloc != "musics-fa.com"
@@ -27,11 +60,13 @@ def parse_track(html: str, url: str) -> Track:
     if article is None:
         raise NoTrack("Track post missing")
 
-    title = (article.get("data-song") or "").strip()
-    artist = (article.get("data-artist") or "").strip() if title else None
-    title = title or article.h1.get_text(" ", strip=True).removeprefix("دانلود آهنگ ").strip()
+    song = (article.get("data-song") or "").strip()
+    title = song or article.h1.get_text(" ", strip=True).removeprefix("دانلود آهنگ ").strip()
     if not title:
         raise NoTrack("Track title missing")
+    artist = (article.get("data-artist") or "").strip() if song else None
+    if not artist:
+        artist = _meta_artist(soup)
 
     candidates = []
     for link in article.select("a.mf_mp3[href], .play[data-song], audio[src], audio source[src]"):
